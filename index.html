@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="長距離タイマー">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <title>長距離ラップタイマー</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #101820;
+      color: #f7f7f2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: linear-gradient(160deg, #18242e, #0a1016 75%);
+    }
+
+    main {
+      width: min(100%, 44rem);
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: auto;
+      padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .panel {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 1rem;
+      background: rgba(255, 255, 255, 0.07);
+      box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18);
+    }
+
+    .elapsed {
+      padding: 1rem;
+      text-align: center;
+    }
+
+    .race-info {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+
+    .race-info > div {
+      padding: 0.85rem 1rem;
+      text-align: center;
+    }
+
+    #prediction,
+    #distancePassed {
+      margin-top: 0.15rem;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.7rem;
+      font-weight: 800;
+    }
+
+    .settings {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.7rem 1rem;
+    }
+
+    input {
+      min-width: 8rem;
+      width: 9rem;
+      padding: 0.55rem 0.65rem;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 0.6rem;
+      background: #263746;
+      color: #f7f7f2;
+      font: inherit;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .label {
+      color: #b7c2ca;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    #elapsed {
+      margin-top: 0.2rem;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(3.1rem, 15vw, 6rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.08em;
+    }
+
+    .laps {
+      flex: 1;
+      padding: 1rem;
+      min-height: 0;
+      max-height: 18rem;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .laps-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.55rem;
+    }
+
+    #lapCount {
+      color: #b7c2ca;
+      font-size: 0.85rem;
+    }
+
+    ol {
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    li {
+      display: grid;
+      grid-template-columns: 4.2rem 1fr 1fr;
+      gap: 0.5rem;
+      align-items: baseline;
+      padding: 0.55rem 0.2rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-variant-numeric: tabular-nums;
+    }
+
+    li:first-child {
+      color: #ffcd4c;
+      font-weight: 800;
+    }
+
+    .lap-distance {
+      color: #b7c2ca;
+      font-size: 0.9rem;
+    }
+
+    .lap-time,
+    .elapsed-time {
+      text-align: right;
+      font-size: 1.35rem;
+      letter-spacing: -0.04em;
+    }
+
+    .lap-columns {
+      display: grid;
+      grid-template-columns: 4.2rem 1fr 1fr;
+      gap: 0.5rem;
+      padding: 0 0.2rem 0.35rem;
+      color: #b7c2ca;
+      font-size: calc(0.75rem + 3pt);
+      text-align: right;
+    }
+
+    .lap-columns span:first-child {
+      text-align: left;
+    }
+
+    .empty {
+      display: block;
+      padding-top: 1rem;
+      border: 0;
+      color: #b7c2ca;
+      text-align: center;
+      font-size: 0.95rem;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas:
+        "lap lap"
+        "start reset";
+      gap: 0.75rem;
+    }
+
+    button {
+      min-height: 5.3rem;
+      border: 0;
+      border-radius: 1rem;
+      color: #101820;
+      font: inherit;
+      font-size: 1.2rem;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+
+    #startStop {
+      grid-area: start;
+      background: #59d98e;
+    }
+
+    #startStop.running {
+      background: #ff7b72;
+    }
+
+    #lap {
+      grid-area: lap;
+      min-height: 8rem;
+      background: #ffcd4c;
+      font-size: 1.55rem;
+    }
+
+    #reset {
+      grid-area: reset;
+      background: #d0d7de;
+      font-size: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="panel elapsed">
+      <div class="label">START からの時間</div>
+      <div id="elapsed">00:00.00</div>
+    </section>
+
+    <section class="race-info">
+      <div class="panel">
+        <div class="label">通過距離</div>
+        <div id="distancePassed">0 m</div>
+      </div>
+      <div class="panel">
+        <div class="label">予想ゴール</div>
+        <div id="prediction">--:--.--</div>
+      </div>
+    </section>
+
+    <section class="panel settings">
+      <label class="label" for="targetDistance">目標距離</label>
+      <div>
+        <input id="targetDistance" type="number" min="100" step="100" value="3000" inputmode="numeric">
+        <span>m</span>
+      </div>
+    </section>
+
+    <div class="buttons">
+      <button id="startStop" type="button">スタート</button>
+      <button id="lap" type="button" disabled>ラップ(400m毎)</button>
+      <button id="reset" type="button" disabled>リセット</button>
+    </div>
+
+    <section class="panel laps">
+      <div class="laps-header">
+        <div class="label">最新のラップ</div>
+        <div id="lapCount">0 件</div>
+      </div>
+      <div class="lap-columns">
+        <span>距離</span>
+        <span>ラップ</span>
+        <span>経過時間</span>
+      </div>
+      <ol id="lapList">
+        <li class="empty">ラップはまだありません</li>
+      </ol>
+    </section>
+  </main>
+
+  <script>
+    const elapsedElement = document.querySelector("#elapsed");
+    const distancePassed = document.querySelector("#distancePassed");
+    const prediction = document.querySelector("#prediction");
+    const targetDistance = document.querySelector("#targetDistance");
+    const lapList = document.querySelector("#lapList");
+    const lapCount = document.querySelector("#lapCount");
+    const startStopButton = document.querySelector("#startStop");
+    const lapButton = document.querySelector("#lap");
+    const resetButton = document.querySelector("#reset");
+
+    let isRunning = false;
+    let startedAt = 0;
+    let elapsedBeforeStart = 0;
+    let lastLapAt = 0;
+    let laps = [];
+    let animationFrame = 0;
+    let wakeLock = null;
+
+    function formatTime(milliseconds) {
+      const totalHundredths = Math.floor(milliseconds / 10);
+      const hundredths = totalHundredths % 100;
+      const totalSeconds = Math.floor(totalHundredths / 100);
+      const seconds = totalSeconds % 60;
+      const minutes = Math.floor(totalSeconds / 60);
+      return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}.${String(hundredths).padStart(2, "0")}`;
+    }
+
+    function getElapsed() {
+      return elapsedBeforeStart + (isRunning ? performance.now() - startedAt : 0);
+    }
+
+    function normalizeTargetDistance() {
+      const enteredDistance = Number(targetDistance.value);
+      const normalizedDistance = Math.max(100, Math.round((enteredDistance || 3000) / 100) * 100);
+      targetDistance.value = normalizedDistance;
+      return normalizedDistance;
+    }
+
+    function updateClock() {
+      elapsedElement.textContent = formatTime(getElapsed());
+      if (isRunning) {
+        animationFrame = requestAnimationFrame(updateClock);
+      }
+    }
+
+    function updatePrediction(currentElapsed = getElapsed()) {
+      const completedDistance = laps.length * 400;
+      distancePassed.textContent = `${completedDistance} m`;
+      if (!completedDistance) {
+        prediction.textContent = "--:--.--";
+        return;
+      }
+
+      const predictedMilliseconds = currentElapsed * normalizeTargetDistance() / completedDistance;
+      prediction.textContent = formatTime(predictedMilliseconds);
+    }
+
+    function renderLaps() {
+      lapCount.textContent = `${laps.length} 件`;
+      if (!laps.length) {
+        lapList.innerHTML = '<li class="empty">ラップはまだありません</li>';
+        return;
+      }
+
+      lapList.innerHTML = laps
+        .slice()
+        .reverse()
+        .map((lap, index) => {
+          const number = laps.length - index;
+          return `<li><span class="lap-distance">${number * 400}m</span><span class="lap-time">${formatTime(lap.duration)}</span><span class="elapsed-time">${formatTime(lap.elapsed)}</span></li>`;
+        })
+        .join("");
+    }
+
+    async function requestWakeLock() {
+      if (!("wakeLock" in navigator) || wakeLock) return;
+      try {
+        wakeLock = await navigator.wakeLock.request("screen");
+        wakeLock.addEventListener("release", () => wakeLock = null);
+      } catch {
+        wakeLock = null;
+      }
+    }
+
+    async function releaseWakeLock() {
+      if (!wakeLock) return;
+      await wakeLock.release();
+      wakeLock = null;
+    }
+
+    function start() {
+      normalizeTargetDistance();
+      startedAt = performance.now();
+      isRunning = true;
+      startStopButton.textContent = "停止";
+      startStopButton.classList.add("running");
+      lapButton.disabled = false;
+      resetButton.disabled = true;
+      targetDistance.disabled = true;
+      requestWakeLock();
+      updateClock();
+    }
+
+    function stop() {
+      elapsedBeforeStart = getElapsed();
+      isRunning = false;
+      cancelAnimationFrame(animationFrame);
+      updateClock();
+      startStopButton.textContent = "再開";
+      startStopButton.classList.remove("running");
+      lapButton.disabled = true;
+      resetButton.disabled = false;
+      releaseWakeLock();
+    }
+
+    function addLap() {
+      const currentElapsed = getElapsed();
+      laps.push({
+        duration: currentElapsed - lastLapAt,
+        elapsed: currentElapsed
+      });
+      lastLapAt = currentElapsed;
+      renderLaps();
+      updatePrediction(currentElapsed);
+      if (navigator.vibrate) navigator.vibrate(35);
+    }
+
+    function reset() {
+      elapsedBeforeStart = 0;
+      lastLapAt = 0;
+      laps = [];
+      elapsedElement.textContent = "00:00.00";
+      startStopButton.textContent = "スタート";
+      resetButton.disabled = true;
+      targetDistance.disabled = false;
+      renderLaps();
+      updatePrediction();
+    }
+
+    startStopButton.addEventListener("click", () => isRunning ? stop() : start());
+    lapButton.addEventListener("click", addLap);
+    resetButton.addEventListener("click", reset);
+    targetDistance.addEventListener("change", updatePrediction);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && isRunning) requestWakeLock();
+    });
+
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {
+          // The timer remains usable even if offline support cannot be registered.
+        });
+      });
+    }
+  </script>
+</body>
+</html>
